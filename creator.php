@@ -44,11 +44,11 @@
         }
         aside{
             flex: 0 1 300px;
-            border: 1px solid red;
+            /* border: 1px solid red; */
         }
         main{
             flex: 1 1 700px;
-            border: 1px solid gold;
+            /* border: 1px solid gold; */
             padding: 24px;
         }
 
@@ -111,16 +111,16 @@
                 </div>
                 <div class="modal-body">
                     <form data-onsubmit="add_edit_blog_post" data-blockdefault="yes">
-                        <input type="hidden" id="editRecId" name="editRecId">
+                        <input type="hidden" id="editRecId" name="edit_id">
 
                         <div class="form-group">
-                            <label class="form-label" for="blogHeading">Heading</label>
-                            <input type="text" id="blogHeading" name="blogHeading" class="form-control-custom" placeholder="An interesting title..." required>
+                            <label class="form-label" for="blog_title">Heading</label>
+                            <input type="text" id="blog_title" name="blog_title" class="form-control-custom" placeholder="An interesting title..." required>
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="blogBody">Body</label>
-                            <textarea id="blogBody" name="blogBody" class="form-control-custom" rows="6" placeholder="Write your story here..." required></textarea>
+                            <label class="form-label" for="blog_body">Body</label>
+                            <textarea id="blog_body" name="blog_body" class="form-control-custom" rows="6" placeholder="Write your story here..." required></textarea>
                         </div>
 
                         <div class="form-group w3-hide">
@@ -139,8 +139,8 @@
                                 <i data-subrole="myicon" class="fa fa-chevron-down"></i>
                             </button>
                             <div class="collapse mt-3" id="advCollapse">
-                                <label class="form-label">Custom JS block for this blog only</label>
-                                <textarea id="blogSpecialCode" name="blogSpecialCode" class="form-control-custom code-area" rows="5" placeholder="// This JavaScript runs only when this blog is opened&#10;console.log('Hello from this blog!');"></textarea>
+                                <label class="form-label" for="blog_code">Custom JS block for this blog only</label>
+                                <textarea id="blog_code" name="blog_code" class="form-control-custom code-area" rows="5" placeholder="// This JavaScript runs only when this blog is opened&#10;console.log('Hello from this blog!');"></textarea>
                                 <small class="text-muted d-block mt-2 w3-text-orange"><b><i class="fas fa-exclamation-triangle mr-1"></i> Code runs in the user's browser when the blog is opened.</b></small>
                             </div>
                         </div>
@@ -177,13 +177,31 @@
             }
 
             const my_afterfx = (d) => {
-                // 
+                el.reset();
+                $("#addEditBlogModal").modal('hide');
+                refreshData_2();
             }
 
             send_it();
         }
 
+        window['start_stuff'] = () => {
+            let path = './cnt/blog/get_all';
+            let fdata = {};
+
+            const get_blogs = () => {
+                window[fetch_bypass_fyls](path,fdata,'POST',true,true).then(r => {
+                    responseHandler(r,my_afterfx,r);
+                });
+            }
+
+            const my_afterfx = () => {};
+
+            get_blogs();
+        }
+
         callOnLoad.push({act: setup_uimode});
+        callOnLoad.push({act: start_stuff});
     </script>
 </body>
 

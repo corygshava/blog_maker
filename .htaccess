@@ -19,6 +19,7 @@ RewriteRule ^dataop/(.*)$ _router.php?rt=$1&isdataop=true [L,QSA]
 RewriteRule ^api/(.*)$ _router.php?rt=$1&isapi=true [L,QSA]
 RewriteRule ^ui/(.*)$ _router.php?rt=$1&isui=true [L,QSA]
 RewriteRule ^op/(.*)$ _router.php?rt=$1&isop=true [L,QSA]
+RewriteRule ^cnt/(.*)$ _router.php?rt=$1&iscnt=true [L,QSA]
 
 # 4) reroutes only if the php file exists (causes errors for existing stuff, dont use unless fixed)
 # RewriteRule ^ %1.php [L,QSA]

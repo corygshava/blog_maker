@@ -327,6 +327,7 @@
 					$a_data = $f == null ? [] : $f;
 				} else {
 					$a_data = $f == null ? $this->get_all() : $f;
+					$a_data = $f == null ? [] : $f;
 				}
 
 				$out = [];

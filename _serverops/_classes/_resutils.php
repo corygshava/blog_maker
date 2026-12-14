@@ -1,7 +1,11 @@
 <?php
+    require_once __DIR__.'/input.php';
+
     $msg = "";
     $res = !isset($res) ? ['runlog' => []] : $res;
 	$reslt = false;
+    $npt = new Input();
+    $input = $npt->all;
 
     $update_runlog = function($wot) use (&$res){
         $res['runlog'][] = $wot;

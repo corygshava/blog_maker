@@ -14,6 +14,7 @@
 	$isop = isset($_GET['isop']) ? $_GET['isop'] == 'true' : false;					// for running operations
 	$isapi = isset($_GET['isapi']) ? $_GET['isapi'] == 'true' : false;				// for API calls
 	$isdataop = isset($_GET['isdataop']) ? $_GET['isdataop'] == 'true' : false;		// for fetching data
+	$iscnt = isset($_GET['iscnt']) ? $_GET['iscnt'] == 'true' : false;		// for fetching data
 	$err = [];
 
 	if($isui){
@@ -39,6 +40,11 @@
 	if($isdataop){
 		// echo 'made it to dataops selector';
 		$fyl = __DIR__."/_serverops/_dataop_{$rt}.php";
+	}
+
+	if($iscnt){
+		// if its aiming for a controller
+		include __DIR__.'/_serverops/_handle_controllers.php';
 	}
 
 	$err[] = ['path' => $fyl];
