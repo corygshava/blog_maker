@@ -10,10 +10,10 @@
 	$rt = $_GET['rt'];
 	$fyl = __DIR__."/_datazone/$rt.json";
 	$cont = $_GET;
-	$isui = isset($_GET['isui']) ? $_GET['isui'] == 'true' : false;
-	$isop = isset($_GET['isop']) ? $_GET['isop'] == 'true' : false;
-	$isapi = isset($_GET['isapi']) ? $_GET['isapi'] == 'true' : false;
-	$isdataop = isset($_GET['isdataop']) ? $_GET['isdataop'] == 'true' : false;
+	$isui = isset($_GET['isui']) ? $_GET['isui'] == 'true' : false;					// for fetching uis
+	$isop = isset($_GET['isop']) ? $_GET['isop'] == 'true' : false;					// for running operations
+	$isapi = isset($_GET['isapi']) ? $_GET['isapi'] == 'true' : false;				// for API calls
+	$isdataop = isset($_GET['isdataop']) ? $_GET['isdataop'] == 'true' : false;		// for fetching data
 	$err = [];
 
 	if($isui){
