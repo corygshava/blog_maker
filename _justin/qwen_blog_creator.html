@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bloggg Dashboard</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        body { background-color: #f4f6f9; }
+        .sidebar { min-height: 100vh; background: #343a40; color: #fff; }
+        .sidebar a { color: #c2c7d0; text-decoration: none; padding: 10px 15px; display: block; }
+        .sidebar a:hover, .sidebar a.active { background: #494e53; color: #fff; }
+        .card { border: none; box-shadow: 0 0 1px rgba(0,0,0,.125), 0 1px 3px rgba(0,0,0,.2); }
+        .img-preview-container { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .img-preview-container img { width: 100px; height: 100px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-2 sidebar p-0">
+            <div class="p-3 text-center font-weight-bold border-bottom border-secondary">Bloggg Admin</div>
+            <nav class="mt-3">
+                <a href="#" class="active"><i class="fas fa-tachometer-alt mr-2"></i> Dashboard</a>
+                <a href="#"><i class="fas fa-blog mr-2"></i> Blogs</a>
+                <a href="#" data-toggle="modal" data-target="#blogModal"><i class="fas fa-plus-circle mr-2"></i> Add Blog</a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-md-10 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4>Manage Blogs</h4>
+                <button class="btn btn-primary" data-toggle="modal" data-target="#blogModal">
+                    <i class="fas fa-plus mr-1"></i> New Blog Post
+                </button>
+            </div>
+
+            <div id="blogsContainer" class="row">
+                <!-- Blogs injected here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Blog Modal -->
+<div class="modal fade" id="blogModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create Blog Post</h5>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+            <form id="blogForm">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Heading</label>
+                        <input type="text" class="form-control" id="blogTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Body</label>
+                        <textarea class="form-control" id="blogBody" rows="5" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Images</label>
+                        <input type="file" class="form-control-file" id="blogImages" multiple accept="image/*">
+                        <div id="imagePreview" class="img-preview-container"></div>
+                    </div>
+                    
+                    <div class="card mt-3">
+                        <div class="card-header p-2">
+                            <a class="btn btn-sm btn-outline-secondary" data-toggle="collapse" href="#advancedOptions" role="button">
+                                <i class="fas fa-cogs mr-1"></i> Advanced Options
+                            </a>
+                        </div>
+                        <div class="collapse" id="advancedOptions">
+                            <div class="card-body">
+                                <label>Special JS Code (runs on this blog only)</label>
+                                <textarea class="form-control font-monospace" id="blogSpecialCode" rows="4" placeholder="console.log('Blog loaded');"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // --- Polyfills for missing helpers referenced in _savehelper ---
+    const app_prefix = 'bloggg_';
+    const mekRandomString = (len) => Math.random().toString(36).substring(2, 2 + len);
+    const is_empty = (val) => val === null || val === undefined || val === '' || (Array.isArray(val) && val.length === 0) || (typeof val === 'object' && Object.keys(val).length === 0);
+    const alert_info = (msg) => console.info(msg);
+    const alert_danger = (msg) => console.error(msg);
+
+    // --- Provided _savehelper Class (minor fix: _sh.pre_process -> _savehelper.pre_process to avoid ReferenceError) ---
+    class _savehelper {
+        static family = new Set();
+        static updateAll(){
+            let fam = _savehelper.family;
+            fam.forEach((f,v,all) => { f.refreshData(); })
+        }
+        static getItem(pref,preparse=false){
+            let d = localStorage.getItem(pref);
+            return _savehelper.preparse_items(d,preparse);
+        }
+        static getItem_Flash(pref, preparse){
+            let d = sessionStorage.getItem(pref);
+            return _savehelper.preparse_items(d,preparse);
+        }
+        static preparse_items(d,doit = false){
+            if(!doit) return d;
+            try { d = JSON.parse(d); } catch(err) { console.error(err); return undefined; }
+            return d;
+        }
+        static pre_process(wot){
+            if(typeof wot == 'string') return wot;
+            let outp = null;
+            try { outp = JSON.stringify(wot); } catch(err) { console.error(err); return null; }
+            return outp;
+        }
+        static setItem(pref,con = undefined, preparse = false){
+            let tosave = _savehelper.pre_process(con); // Fixed circular ref
+            localStorage.setItem(pref, tosave);
+            return _savehelper.getItem(pref);
+        }
+        static setItem_Flash(pref,con = undefined, preparse = false){
+            let tosave = _savehelper.pre_process(con); // Fixed circular ref
+            sessionStorage.setItem(pref, tosave);
+            return _savehelper.getItem_Flash(pref);
+        }
+
+        serial = '--xx--';
+        name = 'no name';
+        born_at = undefined;
+        config = undefined;
+        defaultConfig = {
+            primaryKey: 'recid',
+            engine: 'localStorage',
+            use_prefix: true,
+            pref: 'default_pref',
+            multiple: true,
+            autoload: true,
+        };
+        data = undefined;
+        said = [];
+        mylogs = [];
+
+        constructor(config = {}) {
+            _savehelper.family.add(this);
+            let dft = this.defaultConfig;
+            let cfg = {...dft, ...config};
+            if(config != undefined){
+                if(typeof config.pref == 'string' && cfg.use_prefix){
+                    cfg.pref = `${app_prefix}${cfg.pref}`;
+                }
+            }
+            this.serial = mekRandomString(7);
+            this.born_at = new Date();
+            this.name = cfg.name;
+            this.is_multiple = cfg.multiple;
+            this.config = cfg;
+            this.data = cfg.multiple ? [] : {};
+            if(cfg.autoload) this.getData();
+        }
+
+        say = (wot, inform = false) => {
+            this.said.push({words: wot, when: (new Date()).toISOString()});
+            if(inform) alert_info(`[${this.name}] ${wot}`);
+        }
+        logme = (wot) => {
+            this.mylogs.push({ created_at: (new Date()).toISOString(), content: wot });
+        }
+        refreshData = () => { this.say('refreshing data', true); this.getData(); }
+
+        getData = () => {
+            let cfg = this.config;
+            let data = undefined;
+            if(cfg.engine.toLowerCase() == 'localstorage'){
+                data = _savehelper.getItem(cfg.pref, true);
+            } else {
+                data = _savehelper.getItem_Flash(cfg.pref, true)
+            }
+            this.data = data == null ? (cfg.multiple ? [] : {}) : data;
+            return this;
+        }
+        setItem = (dta) => { // Renamed from setData to avoid conflict if needed, but kept logic
+            let cfg = this.config;
+            let data = this.data;
+            let nowstring = (new Date()).toISOString();
+            if(is_empty(dta) && !cfg.multiple){
+                alert_danger('you cant set it to empty, delete instead');
+                return;
+            }
+            this.say('starting save process');
+            if(!cfg.multiple){
+                if(is_empty(data)) dta.created_at = nowstring;
+                dta.updated_at = nowstring;
+            }
+            this.data = dta;
+            this.saveDataRaw();
+            return this;
+        }
+        saveDataRaw = () => {
+            let cfg = this.config;
+            let data = this.data;
+            data = data == undefined ? null : data;
+            if(cfg.engine.toLowerCase() == 'localstorage'){
+                this.say('saving to local');
+                _savehelper.setItem(cfg.pref, data);
+            } else {
+                this.say('saving to session');
+                _savehelper.setItem_Flash(cfg.pref, data);
+            }
+        }
+        find_my_id = (rec) => {
+            let data = this.data || [];
+            let recid = undefined;
+            let primaryKey = this.config.primaryKey;
+            let keyval = typeof rec == 'string' ? rec : rec[primaryKey];
+            data.forEach((d,id) => { if(d[primaryKey] == keyval) recid = id; });
+            return recid;
+        }
+        add_one = (rec) => {
+            let cfg = this.config;
+            let data = this.data;
+            let nowstring = (new Date()).toISOString();
+            if(!(cfg.multiple)){
+                this.say('you can only add to an item with multiple entries', true);
+                return;
+            }
+            rec[cfg.primaryKey] = mekRandomString(12);
+            rec.created_at = nowstring;
+            rec.updated_at = nowstring;
+            if(data == undefined) data = [];
+            data.push(rec);
+            this.data = data;
+            this.saveDataRaw();
+            return rec;
+        }
+    }
+
+    class _sh extends _savehelper {
+        constructor(cfg){
+            cfg.source = "shortener";
+            super(cfg);
+        }
+    }
+
+    // --- App Logic ---
+    const blogStorage = new _sh({ name: 'blogs', pref: 'app_blogs', multiple: true });
+
+    // Image Preview FX
+    document.getElementById('blogImages').addEventListener('change', function(e) {
+        const preview = document.getElementById('imagePreview');
+        preview.innerHTML = '';
+        Array.from(e.target.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = document.createElement('img');
+                img.src = event.target.result;
+                preview.appendChild(img);
+            };
+            reader.readAsDataURL(file);
+        });
+    });
+
+    // Form Submit
+    document.getElementById('blogForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData();
+        const title = document.getElementById('blogTitle').value;
+        const body = document.getElementById('blogBody').value;
+        const specialCode = document.getElementById('blogSpecialCode').value;
+        const files = document.getElementById('blogImages').files;
+
+        formData.append('title', title);
+        formData.append('body', body);
+        formData.append('special_code', specialCode);
+        for(let i = 0; i < files.length; i++) {
+            formData.append('images[]', files[i]);
+        }
+
+        try {
+            await fetch('./op/add_blog_post', { method: 'POST', body: formData });
+        } catch (err) {
+            console.warn('Endpoint failed, using localStorage fallback');
+        }
+
+        // Fallback save
+        const blogData = {
+            title,
+            body,
+            special_code: specialCode,
+            images: Array.from(files).map(f => f.name) 
+        };
+        blogStorage.add_one(blogData);
+        
+        // Reset and close
+        document.getElementById('blogForm').reset();
+        document.getElementById('imagePreview').innerHTML = '';
+        $('#blogModal').modal('hide');
+        
+        loadBlogs();
+    });
+
+    // Load and Render Blogs
+    async function loadBlogs() {
+        let blogs = [];
+        try {
+            const res = await fetch('./op/get_blogs');
+            if (!res.ok) throw new Error('Fetch failed');
+            blogs = await res.json();
+        } catch (err) {
+            blogs = blogStorage.data || [];
+        }
+        renderBlogs(blogs);
+    }
+
+    function renderBlogs(blogs) {
+        const container = document.getElementById('blogsContainer');
+        container.innerHTML = '';
+        
+        if (blogs.length === 0) {
+            container.innerHTML = '<div class="col-12 text-center text-muted">No blogs found.</div>';
+            return;
+        }
+
+        blogs.forEach(blog => {
+            const imgUrl = blog.images && blog.images.length > 0 
+                ? 'https://picsum.photos/400/200?random=' + Math.random() 
+                : 'https://picsum.photos/400/200';
+                
+            const date = new Date(blog.created_at).toLocaleDateString();
+            
+            const card = `
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <img src="${imgUrl}" class="card-img-top" alt="Blog Image">
+                        <div class="card-body">
+                            <h5 class="card-title">${blog.title}</h5>
+                            <p class="card-text text-muted small"><i class="far fa-clock mr-1"></i> ${date}</p>
+                            <p class="card-text">${blog.body.substring(0, 100)}...</p>
+                            ${blog.special_code ? '<span class="badge badge-info"><i class="fas fa-code mr-1"></i>Has Custom JS</span>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += card;
+        });
+    }
+
+    // Initial load
+    loadBlogs();
+</script>
+</body>
+</html>
