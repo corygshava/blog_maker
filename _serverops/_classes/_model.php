@@ -1,5 +1,5 @@
 <?php
-	require_once __DIR__.'/../../_packages/loader.php';
+	require_once __DIR__.'/../_packages/loader.php';
 	maloader::load_package('fileops');
 
 	abstract class Model{
@@ -23,13 +23,14 @@
 
 		// for better record mgt
 		public string $filespath = __DIR__.'/../../_datazone/';
+		public string $filesext = ".json";
 		public string|null $metadata_file = null;
 		public int $allrecs = 0;
 		public $last_metadata = null;
 
 		// meth guys
 			private function load_all(){
-				$myfile = $this->filespath.$this->filename.".json";
+				$myfile = $this->filespath.$this->filename.$this->filesext;
 				$fl = $this->fyls;
 
 				if(is_file($myfile)){

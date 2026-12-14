@@ -57,7 +57,7 @@
 		http_response_code(404);
 		$cont = [
 			"message" => "item not found",
-			// "path" => $fyl,
+			"path" => $fyl,
 		];
 	}
 
