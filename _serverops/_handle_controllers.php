@@ -36,6 +36,8 @@
     $rs = $sample->dftres;
     $rs['success'] = true;
     $rs['message'] = $msg;
+    $rs['result'] = false;
 
+    echo json_encode($rs, JSON_PRETTY_PRINT);
     exit();
 ?>

@@ -420,590 +420,597 @@
 <div class="toast-x toast-info" id="toastBox"><i class="fas fa-info-circle"></i><span id="toastMsg"></span></div>
 
 <script>
-/* ============================================================
-   Helpers required by _savehelper
-   ============================================================ */
-const app_prefix = 'bloggg_app_';
+    /* ============================================================
+    Helpers required by _savehelper
+    ============================================================ */
+    const app_prefix = 'bloggg_app_';
 
-function mekRandomString(len = 8) {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let out = '';
-    for (let i = 0; i < len; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
-    return out;
-}
-
-function is_empty(x) {
-    if (x == null) return true;
-    if (typeof x === 'string') return x.trim() === '';
-    if (Array.isArray(x)) return x.length === 0;
-    if (typeof x === 'object') return Object.keys(x).length === 0;
-    return false;
-}
-
-/* toast stubs used by _savehelper.say() / setData() */
-function alert_info(msg) { toast(msg, 'info'); }
-function alert_danger(msg) { toast(msg, 'error'); }
-
-/* ============================================================
-   _savehelper — localStorage read/write layer (verbatim)
-   ============================================================ */
-class _savehelper {
-    static family = new Set();
-    static updateAll(){
-        let fam = _savehelper.family;
-        fam.forEach((f,v,all) => { f.refreshData(); })
-    }
-    static getItem(pref,preparse=false){
-        let d = localStorage.getItem(pref);
-        return _savehelper.preparse_items(d,preparse);
-    }
-    static getItem_Flash(pref, preparse){
-        let d = sessionStorage.getItem(pref);
-        return _savehelper.preparse_items(d,preparse);
-    }
-    static preparse_items(d,doit = false){
-        if(!doit){ return d; }
-        try{ d = JSON.parse(d); } catch(err) { console.error(err); return undefined; }
-        return d;
-    }
-    static pre_process(wot){
-        if(typeof wot == 'string'){ return wot; }
-        let outp = null;
-        try{ outp = JSON.stringify(wot); } catch(err) { console.error(err); return null; }
-        return outp;
-    }
-    static setItem(pref,con = undefined, preparse = false){
-        let tosave = _sh.pre_process(con);
-        localStorage.setItem(pref, tosave);
-        return _savehelper.getItem(pref);
-    }
-    static setItem_Flash(pref,con = undefined, preparse = false){
-        let tosave = _sh.pre_process(con);
-        sessionStorage.setItem(pref, tosave);
-        return _savehelper.getItem_Flash(pref);
+    function mekRandomString(len = 8) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let out = '';
+        for (let i = 0; i < len; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+        return out;
     }
 
-    serial = '--xx--';
-    name = 'no name';
-    born_at = undefined;
-    config = undefined;
-    defaultConfig = {
-        primaryKey: 'recid',
-        engine: 'localStorage',
-        use_prefix: true,
-        pref: 'default_pref',
+    function is_empty(x) {
+        if (x == null) return true;
+        if (typeof x === 'string') return x.trim() === '';
+        if (Array.isArray(x)) return x.length === 0;
+        if (typeof x === 'object') return Object.keys(x).length === 0;
+        return false;
+    }
+
+    /* toast stubs used by _savehelper.say() / setData() */
+    function alert_info(msg) { toast(msg, 'info'); }
+    function alert_danger(msg) { toast(msg, 'error'); }
+
+    /* ============================================================
+    _savehelper — localStorage read/write layer (verbatim)
+    ============================================================ */
+    class _savehelper {
+        static family = new Set();
+        static updateAll(){
+            let fam = _savehelper.family;
+            fam.forEach((f,v,all) => { f.refreshData(); })
+        }
+        static getItem(pref,preparse=false){
+            let d = localStorage.getItem(pref);
+            return _savehelper.preparse_items(d,preparse);
+        }
+        static getItem_Flash(pref, preparse){
+            let d = sessionStorage.getItem(pref);
+            return _savehelper.preparse_items(d,preparse);
+        }
+        static preparse_items(d,doit = false){
+            if(!doit){ return d; }
+            try{ d = JSON.parse(d); } catch(err) { console.error(err); return undefined; }
+            return d;
+        }
+        static pre_process(wot){
+            if(typeof wot == 'string'){ return wot; }
+            let outp = null;
+            try{ outp = JSON.stringify(wot); } catch(err) { console.error(err); return null; }
+            return outp;
+        }
+        static setItem(pref,con = undefined, preparse = false){
+            let tosave = _sh.pre_process(con);
+            localStorage.setItem(pref, tosave);
+            return _savehelper.getItem(pref);
+        }
+        static setItem_Flash(pref,con = undefined, preparse = false){
+            let tosave = _sh.pre_process(con);
+            sessionStorage.setItem(pref, tosave);
+            return _savehelper.getItem_Flash(pref);
+        }
+
+        serial = '--xx--';
+        name = 'no name';
+        born_at = undefined;
+        config = undefined;
+        defaultConfig = {
+            primaryKey: 'recid',
+            engine: 'localStorage',
+            use_prefix: true,
+            pref: 'default_pref',
+            multiple: true,
+            autoload: true,
+        };
+        data = undefined;
+
+        said = [];
+        mylogs = [];
+
+        constructor(config = {}) {
+            _savehelper.family.add(this);
+            let dft = this.defaultConfig;
+            let cfg = {...dft, ...config};
+            if(config != undefined){
+                if(typeof config.pref == 'string' && cfg.use_prefix){
+                    cfg.pref = `${app_prefix}${cfg.pref}`;
+                }
+            }
+            this.serial = mekRandomString(7);
+            this.born_at = new Date();
+            this.name = cfg.name;
+            this.is_multiple = cfg.multiple;
+            this.config = cfg;
+            this.data = cfg.multiple ? [] : {};
+            if(cfg.autoload){ this.getData(); }
+        }
+
+        say = (wot, inform = false) => {
+            this.said.push({words: wot, when: (new Date()).toISOString()});
+            if(inform){ alert_info(`[${this.name}] ${wot}`); }
+        }
+        logme = (wot) => {
+            let n = { created_at: (new Date()).toISOString(), content: wot };
+            this.mylogs.push(n);
+        }
+        refreshData = () => { this.say('refreshing data', true); this.getData(); }
+
+        getData = () => {
+            let cfg = this.config;
+            let data = undefined;
+            if(cfg.engine.toLowerCase() == 'localstorage'){
+                data = _sh.getItem(cfg.pref, true);
+            } else {
+                data = _sh.getItem_Flash(cfg.pref, true)
+            }
+            this.data = data == null ? (cfg.multiple ? [] : {}) : data;
+            return this;
+        }
+        setData = (dta) => {
+            let cfg = this.config;
+            let data = this.data;
+            let nowstring = (new Date()).toISOString();
+            if(is_empty(dta) && !cfg.multiple){
+                alert_danger('you cant set it to empty, delete instead');
+                return;
+            }
+            this.say('starting save process');
+            if(!cfg.multiple){
+                if(is_empty(data)){ dta.created_at = nowstring; }
+                dta.updated_at = nowstring;
+            }
+            this.data = dta;
+            this.say('saving data');
+            this.saveDataRaw();
+            return this;
+        }
+        saveDataRaw = () => {
+            let cfg = this.config;
+            let data = this.data;
+            data = data == undefined ? null : data;
+            if(cfg.engine.toLowerCase() == 'localstorage'){
+                this.say('saving to local');
+                _sh.setItem(cfg.pref, data);
+            } else {
+                this.say('saving to session');
+                _sh.setItem_Flash(cfg.pref, data);
+            }
+        }
+
+        find_my_id = (rec) => {
+            let data = this.data || [];
+            let recid = undefined;
+            let primaryKey = this.config.primaryKey;
+            let keyval = typeof rec == 'string' ? rec : rec[primaryKey];
+            data.forEach((d,id) => { if(d[primaryKey] == keyval){ recid = id; } });
+            return recid;
+        }
+        find = (val) => {
+            let data = this.data || [];
+            let found = undefined;
+            data.forEach((d,id) => { if(d[this.config.primaryKey] == val){ found = d; } });
+            return found;
+        }
+
+        add_one = (rec) => {
+            let cfg = this.config;
+            let data = this.data;
+            let nowstring = (new Date()).toISOString();
+            if(!(cfg.multiple)){
+                this.say('you can only add to an item with multiple entries', true);
+                return;
+            }
+            rec[cfg.primaryKey] = mekRandomString(12);
+            rec.created_at = nowstring;
+            rec.updated_at = nowstring;
+            if(data == undefined){ data = []; }
+            data.push(rec);
+            this.data = data;
+            this.saveDataRaw();
+            return rec;
+        }
+
+        update = (rec) => {
+            let cfg = this.config;
+            let data = this.data;
+            let nowstring = (new Date()).toISOString();
+            rec.updated_at = nowstring;
+            if(!cfg.multiple){
+                data = rec;
+            } else {
+                let recid = this.find_my_id(rec);
+                if(recid == undefined){
+                    this.say('invalid record id', true);
+                } else {
+                    data[recid] = rec;
+                }
+            }
+            this.data = data;
+            this.saveDataRaw();
+            return rec;
+        }
+
+        delete = (keyval) => {
+            let cfg = this.config;
+            let data = this.data;
+            if(!cfg.multiple){
+                data = null;
+            } else {
+                let recid = this.find_my_id(keyval);
+                if(recid == undefined){
+                    this.say('invalid record id', true);
+                } else {
+                    data = [...data].toSpliced(recid, 1);
+                }
+            }
+            this.data = data;
+            this.saveDataRaw();
+        }
+    }
+    class _sh extends _savehelper{
+        constructor(cfg){ cfg.source = "shortener"; super(cfg); }
+    }
+
+    /* ============================================================
+    App state
+    ============================================================ */
+    const blogStore = new _savehelper({
+        name: 'blogs',
+        pref: 'blogs',
         multiple: true,
-        autoload: true,
-    };
-    data = undefined;
-
-    said = [];
-    mylogs = [];
-
-    constructor(config = {}) {
-        _savehelper.family.add(this);
-        let dft = this.defaultConfig;
-        let cfg = {...dft, ...config};
-        if(config != undefined){
-            if(typeof config.pref == 'string' && cfg.use_prefix){
-                cfg.pref = `${app_prefix}${cfg.pref}`;
-            }
-        }
-        this.serial = mekRandomString(7);
-        this.born_at = new Date();
-        this.name = cfg.name;
-        this.is_multiple = cfg.multiple;
-        this.config = cfg;
-        this.data = cfg.multiple ? [] : {};
-        if(cfg.autoload){ this.getData(); }
-    }
-
-    say = (wot, inform = false) => {
-        this.said.push({words: wot, when: (new Date()).toISOString()});
-        if(inform){ alert_info(`[${this.name}] ${wot}`); }
-    }
-    logme = (wot) => {
-        let n = { created_at: (new Date()).toISOString(), content: wot };
-        this.mylogs.push(n);
-    }
-    refreshData = () => { this.say('refreshing data', true); this.getData(); }
-
-    getData = () => {
-        let cfg = this.config;
-        let data = undefined;
-        if(cfg.engine.toLowerCase() == 'localstorage'){
-            data = _sh.getItem(cfg.pref, true);
-        } else {
-            data = _sh.getItem_Flash(cfg.pref, true)
-        }
-        this.data = data == null ? (cfg.multiple ? [] : {}) : data;
-        return this;
-    }
-    setData = (dta) => {
-        let cfg = this.config;
-        let data = this.data;
-        let nowstring = (new Date()).toISOString();
-        if(is_empty(dta) && !cfg.multiple){
-            alert_danger('you cant set it to empty, delete instead');
-            return;
-        }
-        this.say('starting save process');
-        if(!cfg.multiple){
-            if(is_empty(data)){ dta.created_at = nowstring; }
-            dta.updated_at = nowstring;
-        }
-        this.data = dta;
-        this.say('saving data');
-        this.saveDataRaw();
-        return this;
-    }
-    saveDataRaw = () => {
-        let cfg = this.config;
-        let data = this.data;
-        data = data == undefined ? null : data;
-        if(cfg.engine.toLowerCase() == 'localstorage'){
-            this.say('saving to local');
-            _sh.setItem(cfg.pref, data);
-        } else {
-            this.say('saving to session');
-            _sh.setItem_Flash(cfg.pref, data);
-        }
-    }
-
-    find_my_id = (rec) => {
-        let data = this.data || [];
-        let recid = undefined;
-        let primaryKey = this.config.primaryKey;
-        let keyval = typeof rec == 'string' ? rec : rec[primaryKey];
-        data.forEach((d,id) => { if(d[primaryKey] == keyval){ recid = id; } });
-        return recid;
-    }
-    find = (val) => {
-        let data = this.data || [];
-        let found = undefined;
-        data.forEach((d,id) => { if(d[this.config.primaryKey] == val){ found = d; } });
-        return found;
-    }
-
-    add_one = (rec) => {
-        let cfg = this.config;
-        let data = this.data;
-        let nowstring = (new Date()).toISOString();
-        if(!(cfg.multiple)){
-            this.say('you can only add to an item with multiple entries', true);
-            return;
-        }
-        rec[cfg.primaryKey] = mekRandomString(12);
-        rec.created_at = nowstring;
-        rec.updated_at = nowstring;
-        if(data == undefined){ data = []; }
-        data.push(rec);
-        this.data = data;
-        this.saveDataRaw();
-        return rec;
-    }
-
-    update = (rec) => {
-        let cfg = this.config;
-        let data = this.data;
-        let nowstring = (new Date()).toISOString();
-        rec.updated_at = nowstring;
-        if(!cfg.multiple){
-            data = rec;
-        } else {
-            let recid = this.find_my_id(rec);
-            if(recid == undefined){
-                this.say('invalid record id', true);
-            } else {
-                data[recid] = rec;
-            }
-        }
-        this.data = data;
-        this.saveDataRaw();
-        return rec;
-    }
-
-    delete = (keyval) => {
-        let cfg = this.config;
-        let data = this.data;
-        if(!cfg.multiple){
-            data = null;
-        } else {
-            let recid = this.find_my_id(keyval);
-            if(recid == undefined){
-                this.say('invalid record id', true);
-            } else {
-                data = [...data].toSpliced(recid, 1);
-            }
-        }
-        this.data = data;
-        this.saveDataRaw();
-    }
-}
-class _sh extends _savehelper{
-    constructor(cfg){ cfg.source = "shortener"; super(cfg); }
-}
-
-/* ============================================================
-   App state
-   ============================================================ */
-const blogStore = new _savehelper({
-    name: 'blogs',
-    pref: 'blogs',
-    multiple: true,
-    autoload: false,           // load manually so we can try the server first
-});
-// resolves to localStorage key: bloggg_app_blogs
-
-let blogs = [];
-let pendingImages = [];        // [{name, dataUrl}]
-let currentFilter = 'all';
-
-const $ = (id) => document.getElementById(id);
-
-/* ============================================================
-   Toasts
-   ============================================================ */
-let toastTimer;
-function toast(msg, type = 'info') {
-    const box = $('toastBox');
-    $('toastMsg').textContent = msg;
-    box.className = 'toast-x toast-' + type + ' show';
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => box.classList.remove('show'), 3500);
-}
-
-/* ============================================================
-   Data loading — server first, localStorage fallback
-   ============================================================ */
-async function loadBlogs() {
-    let source = 'local';
-    try {
-        const res = await fetch('./op/get_blogs', { headers: { 'Accept': 'application/json' } });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        if (!Array.isArray(data)) throw new Error('bad payload');
-        blogs = data;
-        source = 'server';
-        blogStore.setData(blogs);   // keep localStorage in sync as fallback
-    } catch (err) {
-        console.warn('[Bloggy] ./op/get_blogs unavailable, using localStorage:', err.message);
-        blogStore.getData();
-        blogs = Array.isArray(blogStore.data) ? blogStore.data : [];
-    }
-    renderBlogs();
-    updateStats();
-    if (source === 'local') toast('Server unreachable — loaded from localStorage', 'info');
-}
-
-async function sendBlogToServer(payload) {
-    const res = await fetch('./op/add_blog_post', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        autoload: false,           // load manually so we can try the server first
     });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return res.json().catch(() => ({}));
-}
+    // resolves to localStorage key: bloggg_app_blogs
 
-/* ============================================================
-   Rendering
-   ============================================================ */
-function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[c]));
-}
+    let blogs = [];
+    let pendingImages = [];        // [{name, dataUrl}]
+    let currentFilter = 'all';
+    const $ = (id) => document.getElementById(id);
 
-function fmtDate(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
-}
-
-function getFiltered() {
-    let list = [...blogs];
-    if (currentFilter === 'recent') {
-        list.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
-        list = list.slice(0, 6);
+    /* ============================================================
+    Toasts
+    ============================================================ */
+    let toastTimer;
+    function toast(msg, type = 'info') {
+        const box = $('toastBox');
+        $('toastMsg').textContent = msg;
+        box.className = 'toast-x toast-' + type + ' show';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => box.classList.remove('show'), 3500);
     }
-    if (currentFilter === 'withcode') {
-        list = list.filter(b => b.special_code && b.special_code.trim());
-    }
-    const q = $('searchInput').value.trim().toLowerCase();
-    if (q) {
-        list = list.filter(b =>
-            (b.title || '').toLowerCase().includes(q) ||
-            (b.body || '').toLowerCase().includes(q)
-        );
-    }
-    return list;
-}
 
-function renderBlogs() {
-    const list = getFiltered();
-    const wrap = $('blogList');
-    $('emptyState').style.display = list.length ? 'none' : 'block';
+    /* ============================================================
+    Data loading — server first, localStorage fallback
+    ============================================================ */
+    async function loadBlogs() {
+        let source = 'local';
+        try {
+            const res = await fetch('./op/get_blogs', { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (!Array.isArray(data)) throw new Error('bad payload');
+            blogs = data;
+            source = 'server';
+            blogStore.setData(blogs);   // keep localStorage in sync as fallback
+        } catch (err) {
+            console.warn('[Bloggy] ./op/get_blogs unavailable, using localStorage:', err.message);
+            blogStore.getData();
+            blogs = Array.isArray(blogStore.data) ? blogStore.data : [];
+        }
+        renderBlogs();
+        updateStats();
+        if (source === 'local') toast('Server unreachable — loaded from localStorage', 'info');
+    }
 
-    wrap.innerHTML = list.map(b => {
-        const imgs = Array.isArray(b.images) ? b.images : [];
-        const hasCode = b.special_code && b.special_code.trim();
-        return `
-        <div class="blog-card" data-recid="${esc(b.recid || '')}">
-            <div class="blog-card-img-wrap">
-                ${imgs.length
-                    ? `<img class="blog-card-img" src="${esc(imgs[0].dataUrl || imgs[0])}" alt="">`
-                    : `<div class="blog-card-img-placeholder"><i class="fas fa-feather-alt"></i></div>`}
-                ${imgs.length > 1 ? `<div class="blog-card-img-count"><i class="fas fa-images mr-1"></i>${imgs.length}</div>` : ''}
-            </div>
-            <div class="blog-card-body">
-                <div class="blog-card-title">${esc(b.title)}</div>
-                <div class="blog-card-text">${esc(b.body)}</div>
-                <div class="blog-card-meta">
-                    <div>
-                        <div class="blog-card-date"><i class="far fa-calendar mr-1"></i>${fmtDate(b.created_at)}</div>
-                        ${hasCode ? `<span class="badge-code mt-1 d-inline-block"><i class="fas fa-code mr-1"></i>custom JS</span>` : ''}
-                    </div>
-                    <div class="blog-card-actions">
-                        <button class="btn-edit" title="Edit" data-edit="${esc(b.recid || '')}"><i class="fas fa-pen"></i></button>
-                        <button class="btn-del" title="Delete" data-del="${esc(b.recid || '')}"><i class="fas fa-trash-alt"></i></button>
+    async function sendBlogToServer(payload) {
+        const res = await fetch('./op/add_blog_post', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json().catch(() => ({}));
+    }
+
+    /* ============================================================
+    Rendering
+    ============================================================ */
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        }[c]));
+    }
+
+    function fmtDate(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        return d.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
+    }
+
+    function getFiltered() {
+        let list = [...blogs];
+        if (currentFilter === 'recent') {
+            list.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+            list = list.slice(0, 6);
+        }
+        if (currentFilter === 'withcode') {
+            list = list.filter(b => b.special_code && b.special_code.trim());
+        }
+        const q = $('searchInput').value.trim().toLowerCase();
+        if (q) {
+            list = list.filter(b =>
+                (b.title || '').toLowerCase().includes(q) ||
+                (b.body || '').toLowerCase().includes(q)
+            );
+        }
+        return list;
+    }
+
+    function renderBlogs() {
+        const list = getFiltered();
+        const wrap = $('blogList');
+        $('emptyState').style.display = list.length ? 'none' : 'block';
+
+        wrap.innerHTML = list.map(b => {
+            const imgs = Array.isArray(b.images) ? b.images : [];
+            const hasCode = b.special_code && b.special_code.trim();
+            return `
+            <div class="blog-card" data-recid="${esc(b.recid || '')}">
+                <div class="blog-card-img-wrap">
+                    ${imgs.length
+                        ? `<img class="blog-card-img" src="${esc(imgs[0].dataUrl || imgs[0])}" alt="">`
+                        : `<div class="blog-card-img-placeholder"><i class="fas fa-feather-alt"></i></div>`}
+                    ${imgs.length > 1 ? `<div class="blog-card-img-count"><i class="fas fa-images mr-1"></i>${imgs.length}</div>` : ''}
+                </div>
+                <div class="blog-card-body">
+                    <div class="blog-card-title">${esc(b.title)}</div>
+                    <div class="blog-card-text">${esc(b.body)}</div>
+                    <div class="blog-card-meta">
+                        <div>
+                            <div class="blog-card-date"><i class="far fa-calendar mr-1"></i>${fmtDate(b.created_at)}</div>
+                            ${hasCode ? `<span class="badge-code mt-1 d-inline-block"><i class="fas fa-code mr-1"></i>custom JS</span>` : ''}
+                        </div>
+                        <div class="blog-card-actions">
+                            <button class="btn-edit" title="Edit" data-edit="${esc(b.recid || '')}"><i class="fas fa-pen"></i></button>
+                            <button class="btn-del" title="Delete" data-del="${esc(b.recid || '')}"><i class="fas fa-trash-alt"></i></button>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </div>`;
-    }).join('');
-}
-
-function updateStats() {
-    $('statBlogs').textContent = blogs.length;
-    $('statImages').textContent = blogs.reduce((n,b) => n + (Array.isArray(b.images) ? b.images.length : 0), 0);
-    $('pageSub').textContent = blogs.length
-        ? `You have ${blogs.length} blog post${blogs.length === 1 ? '' : 's'}.`
-        : 'Write, manage and publish your thoughts.';
-}
-
-/* ============================================================
-   Image upload + preview
-   ============================================================ */
-function readFileAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve({ name: file.name, dataUrl: r.result });
-        r.onerror = reject;
-        r.readAsDataURL(file);
-    });
-}
-
-function renderPreviews() {
-    $('previewGrid').innerHTML = pendingImages.map((img, i) => `
-        <div class="preview-thumb">
-            <img src="${esc(img.dataUrl)}" alt="${esc(img.name)}">
-            <span class="rm-img" data-idx="${i}"><i class="fas fa-times"></i></span>
-        </div>`).join('');
-}
-
-async function handleFiles(fileList) {
-    const files = [...fileList].filter(f => f.type.startsWith('image/'));
-    if (!files.length) return;
-    for (const f of files) {
-        pendingImages.push(await readFileAsDataUrl(f));
-    }
-    renderPreviews();
-}
-
-$('dropZone').addEventListener('click', () => $('imgInput').click());
-$('imgInput').addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
-
-['dragover','dragenter'].forEach(ev => $('dropZone').addEventListener(ev, e => {
-    e.preventDefault(); $('dropZone').classList.add('dragover');
-}));
-['dragleave','drop'].forEach(ev => $('dropZone').addEventListener(ev, e => {
-    e.preventDefault(); $('dropZone').classList.remove('dragover');
-}));
-$('dropZone').addEventListener('drop', e => handleFiles(e.dataTransfer.files));
-
-$('previewGrid').addEventListener('click', e => {
-    const rm = e.target.closest('.rm-img');
-    if (!rm) return;
-    pendingImages.splice(+rm.dataset.idx, 1);
-    renderPreviews();
-});
-
-/* ============================================================
-   Create / Edit submit
-   ============================================================ */
-async function submitBlog() {
-    const title = $('blogHeading').value.trim();
-    const body = $('blogBody').value.trim();
-    const special_code = $('blogSpecialCode').value;
-    const editId = $('editRecId').value;
-
-    if (!title || !body) {
-        toast('Heading and body are required', 'error');
-        return;
+            </div>`;
+        }).join('');
     }
 
-    const btn = $('submitBlog');
-    btn.disabled = true;
-    const original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i> Publishing...';
+    function updateStats() {
+        $('statBlogs').textContent = blogs.length;
+        $('statImages').textContent = blogs.reduce((n,b) => n + (Array.isArray(b.images) ? b.images.length : 0), 0);
+        $('pageSub').textContent = blogs.length
+            ? `You have ${blogs.length} blog post${blogs.length === 1 ? '' : 's'}.`
+            : 'Write, manage and publish your thoughts.';
+    }
 
-    const payload = { title, body, images: pendingImages, special_code };
-    if (editId) payload.recid = editId;
+    /* ============================================================
+    Image upload + preview
+    ============================================================ */
+    function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve({ name: file.name, dataUrl: r.result });
+            r.onerror = reject;
+            r.readAsDataURL(file);
+        });
+    }
 
-    try {
-        await sendBlogToServer(payload);
-        toast(editId ? 'Blog updated on server' : 'Blog published to server', 'success');
-    } catch (err) {
-        console.warn('[Bloggy] ./op/add_blog_post unavailable, saving to localStorage:', err.message);
-        if (editId) {
-            const existing = blogStore.find(editId);
-            if (existing) blogStore.update({ ...existing, ...payload });
-        } else {
-            blogStore.add_one(payload);
+    function renderPreviews() {
+        $('previewGrid').innerHTML = pendingImages.map((img, i) => `
+            <div class="preview-thumb">
+                <img src="${esc(img.dataUrl)}" alt="${esc(img.name)}">
+                <span class="rm-img" data-idx="${i}"><i class="fas fa-times"></i></span>
+            </div>`).join('');
+    }
+
+    async function handleFiles(fileList) {
+        const files = [...fileList].filter(f => f.type.startsWith('image/'));
+        if (!files.length) return;
+        for (const f of files) {
+            pendingImages.push(await readFileAsDataUrl(f));
         }
-        toast('Server unreachable — saved to localStorage', 'info');
-    }
-
-    await loadBlogs();               // reload the list (server → localStorage fallback)
-    resetModal();
-    btn.disabled = false;
-    btn.innerHTML = original;
-    $('#blogModal').modal('hide');
-}
-
-function resetModal() {
-    $('editRecId').value = '';
-    $('modalTitle').textContent = 'New Blog Post';
-    $('submitBlog').innerHTML = '<i class="fas fa-paper-plane mr-2"></i> Publish Blog';
-    $('blogHeading').value = '';
-    $('blogBody').value = '';
-    $('blogSpecialCode').value = '';
-    pendingImages = [];
-    renderPreviews();
-    $('#advCollapse').collapse('hide');
-}
-
-$('submitBlog').addEventListener('click', submitBlog);
-$('#blogModal').on('hidden.bs.modal', resetModal);
-$('#blogModal').on('shown.bs.modal', () => $('blogHeading').focus());
-
-/* ============================================================
-   Card actions: view / edit / delete
-   ============================================================ */
-$('blogList').addEventListener('click', async e => {
-    const delBtn = e.target.closest('[data-del]');
-    if (delBtn) {
-        e.stopPropagation();
-        const id = delBtn.dataset.del;
-        if (!confirm('Delete this blog post?')) return;
-        try {
-            const res = await fetch('./op/delete_blog_post', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ recid: id }),
-            });
-            if (!res.ok) throw new Error();
-            toast('Deleted from server', 'success');
-        } catch {
-            blogStore.delete(id);
-            toast('Deleted from localStorage', 'info');
-        }
-        await loadBlogs();
-        return;
-    }
-
-    const editBtn = e.target.closest('[data-edit]');
-    if (editBtn) {
-        e.stopPropagation();
-        const rec = blogStore.find(editBtn.dataset.edit) || blogs.find(b => b.recid === editBtn.dataset.edit);
-        if (!rec) return;
-        $('editRecId').value = rec.recid;
-        $('modalTitle').textContent = 'Edit Blog Post';
-        $('submitBlog').innerHTML = '<i class="fas fa-save mr-2"></i> Save Changes';
-        $('blogHeading').value = rec.title || '';
-        $('blogBody').value = rec.body || '';
-        $('blogSpecialCode').value = rec.special_code || '';
-        pendingImages = Array.isArray(rec.images) ? [...rec.images] : [];
         renderPreviews();
-        $('#blogModal').modal('show');
-        return;
     }
 
-    const card = e.target.closest('.blog-card');
-    if (card) openBlogView(card.dataset.recid);
-});
+    /* ============================================================
+    Create / Edit submit
+    ============================================================ */
+    async function submitBlog() {
+        const title = $('blogHeading').value.trim();
+        const body = $('blogBody').value.trim();
+        const special_code = $('blogSpecialCode').value;
+        const editId = $('editRecId').value;
 
-function openBlogView(recid) {
-    const b = blogs.find(x => x.recid === recid);
-    if (!b) return;
-    const imgs = Array.isArray(b.images) ? b.images : [];
-
-    $('viewModalBody').innerHTML = `
-        ${imgs.length ? `<img class="view-hero" id="viewHero" src="${esc(imgs[0].dataUrl || imgs[0])}">` : ''}
-        <div class="view-title">${esc(b.title)}</div>
-        <div class="view-date">
-            <i class="far fa-calendar mr-1"></i>${fmtDate(b.created_at)}
-            &nbsp;·&nbsp; <i class="far fa-clock mr-1"></i>updated ${fmtDate(b.updated_at)}
-        </div>
-        <div class="view-body">${esc(b.body)}</div>
-        ${imgs.length > 1 ? `<div class="view-thumbs">${
-            imgs.map((img, i) => `<img src="${esc(img.dataUrl || img)}" data-i="${i}" class="${i === 0 ? 'active' : ''}">`).join('')
-        }</div>` : ''}
-    `;
-
-    // per-blog special JS
-    if (b.special_code && b.special_code.trim()) {
-        try {
-            new Function('"use strict";\n' + b.special_code)();
-            console.log(`[Bloggy] special_code executed for "${b.title}"`);
-        } catch (err) {
-            console.error('[Bloggy] special_code failed:', err);
+        if (!title || !body) {
+            toast('Heading and body are required', 'error');
+            return;
         }
+
+        const btn = $('submitBlog');
+        btn.disabled = true;
+        const original = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i> Publishing...';
+
+        const payload = { title, body, images: pendingImages, special_code };
+        if (editId) payload.recid = editId;
+
+        try {
+            await sendBlogToServer(payload);
+            toast(editId ? 'Blog updated on server' : 'Blog published to server', 'success');
+        } catch (err) {
+            console.warn('[Bloggy] ./op/add_blog_post unavailable, saving to localStorage:', err.message);
+            if (editId) {
+                const existing = blogStore.find(editId);
+                if (existing) blogStore.update({ ...existing, ...payload });
+            } else {
+                blogStore.add_one(payload);
+            }
+            toast('Server unreachable — saved to localStorage', 'info');
+        }
+
+        await loadBlogs();               // reload the list (server → localStorage fallback)
+        resetModal();
+        btn.disabled = false;
+        btn.innerHTML = original;
+        $('blogModal').modal('hide');
     }
 
-    $('#viewModal').modal('show');
-}
+    function resetModal() {
+        $('editRecId').value = '';
+        $('modalTitle').textContent = 'New Blog Post';
+        $('submitBlog').innerHTML = '<i class="fas fa-paper-plane mr-2"></i> Publish Blog';
+        $('blogHeading').value = '';
+        $('blogBody').value = '';
+        $('blogSpecialCode').value = '';
+        pendingImages = [];
+        renderPreviews();
+        $('advCollapse').collapse('hide');
+    }
 
-$('viewModalBody').addEventListener('click', e => {
-    const t = e.target.closest('.view-thumbs img');
-    if (!t) return;
-    document.querySelectorAll('.view-thumbs img').forEach(i => i.classList.remove('active'));
-    t.classList.add('active');
-    $('viewHero').src = t.src;
-});
 
-/* ============================================================
-   Sidebar: search, filters, quick actions
-   ============================================================ */
-$('searchInput').addEventListener('input', renderBlogs);
+    function openBlogView(recid) {
+        const b = blogs.find(x => x.recid === recid);
+        if (!b) return;
+        const imgs = Array.isArray(b.images) ? b.images : [];
 
-document.querySelectorAll('.nav-link-x').forEach(link => {
-    link.addEventListener('click', e => {
-        e.preventDefault();
-        document.querySelectorAll('.nav-link-x').forEach(l => l.classList.remove('active'));
-        link.classList.add('active');
-        currentFilter = link.dataset.filter;
-        renderBlogs();
+        $('viewModalBody').innerHTML = `
+            ${imgs.length ? `<img class="view-hero" id="viewHero" src="${esc(imgs[0].dataUrl || imgs[0])}">` : ''}
+            <div class="view-title">${esc(b.title)}</div>
+            <div class="view-date">
+                <i class="far fa-calendar mr-1"></i>${fmtDate(b.created_at)}
+                &nbsp;·&nbsp; <i class="far fa-clock mr-1"></i>updated ${fmtDate(b.updated_at)}
+            </div>
+            <div class="view-body">${esc(b.body)}</div>
+            ${imgs.length > 1 ? `<div class="view-thumbs">${
+                imgs.map((img, i) => `<img src="${esc(img.dataUrl || img)}" data-i="${i}" class="${i === 0 ? 'active' : ''}">`).join('')
+            }</div>` : ''}
+        `;
+
+        // per-blog special JS
+        if (b.special_code && b.special_code.trim()) {
+            try {
+                new Function('"use strict";\n' + b.special_code)();
+                console.log(`[Bloggy] special_code executed for "${b.title}"`);
+            } catch (err) {
+                console.error('[Bloggy] special_code failed:', err);
+            }
+        }
+
+        $('viewModal').modal('show');
+    }
+
+    function init_stuff(){
+        $('submitBlog').addEventListener('click', submitBlog);
+        // $('blogModal').on('hidden.bs.modal', resetModal);
+        // $('blogModal').on('shown.bs.modal', () => $('blogHeading').focus());
+
+        /* ============================================================
+        Card actions: view / edit / delete
+        ============================================================ */
+        $('blogList').addEventListener('click', async e => {
+            const delBtn = e.target.closest('[data-del]');
+            if (delBtn) {
+                e.stopPropagation();
+                const id = delBtn.dataset.del;
+                if (!confirm('Delete this blog post?')) return;
+                try {
+                    const res = await fetch('./op/delete_blog_post', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ recid: id }),
+                    });
+                    if (!res.ok) throw new Error();
+                    toast('Deleted from server', 'success');
+                } catch {
+                    blogStore.delete(id);
+                    toast('Deleted from localStorage', 'info');
+                }
+                await loadBlogs();
+                return;
+            }
+
+            const editBtn = e.target.closest('[data-edit]');
+            if (editBtn) {
+                e.stopPropagation();
+                const rec = blogStore.find(editBtn.dataset.edit) || blogs.find(b => b.recid === editBtn.dataset.edit);
+                if (!rec) return;
+                $('editRecId').value = rec.recid;
+                $('modalTitle').textContent = 'Edit Blog Post';
+                $('submitBlog').innerHTML = '<i class="fas fa-save mr-2"></i> Save Changes';
+                $('blogHeading').value = rec.title || '';
+                $('blogBody').value = rec.body || '';
+                $('blogSpecialCode').value = rec.special_code || '';
+                pendingImages = Array.isArray(rec.images) ? [...rec.images] : [];
+                renderPreviews();
+                $('blogModal').modal('show');
+                return;
+            }
+
+            const card = e.target.closest('.blog-card');
+            if (card) openBlogView(card.dataset.recid);
+        });
+        $('viewModalBody').addEventListener('click', e => {
+            const t = e.target.closest('.view-thumbs img');
+            if (!t) return;
+            document.querySelectorAll('.view-thumbs img').forEach(i => i.classList.remove('active'));
+            t.classList.add('active');
+            $('viewHero').src = t.src;
+        });
+
+        /* ============================================================
+        Sidebar: search, filters, quick actions
+        ============================================================ */
+        $('searchInput').addEventListener('input', renderBlogs);
+
+        document.querySelectorAll('.nav-link-x').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                document.querySelectorAll('.nav-link-x').forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+                currentFilter = link.dataset.filter;
+                renderBlogs();
+            });
+        });
+
+        $('quickRefresh').addEventListener('click', async () => {
+            toast('Refreshing blogs...', 'info');
+            await loadBlogs();
+            toast('Blog list reloaded', 'success');
+        });
+
+        $('quickClear').addEventListener('click', () => {
+            if (!confirm('Clear locally saved blogs? (Server data is untouched)')) return;
+            blogStore.setData([]);
+            loadBlogs();
+        });
+
+
+        $('dropZone').addEventListener('click', () => $('imgInput').click());
+        $('imgInput').addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
+
+        ['dragover','dragenter'].forEach(ev => $('dropZone').addEventListener(ev, e => {
+            e.preventDefault(); $('dropZone').classList.add('dragover');
+        }));
+        ['dragleave','drop'].forEach(ev => $('dropZone').addEventListener(ev, e => {
+            e.preventDefault(); $('dropZone').classList.remove('dragover');
+        }));
+        $('dropZone').addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+
+        $('previewGrid').addEventListener('click', e => {
+            const rm = e.target.closest('.rm-img');
+            if (!rm) return;
+            pendingImages.splice(+rm.dataset.idx, 1);
+            renderPreviews();
+        });
+
+
+        /* ============================================================
+        Boot
+        ============================================================ */
+        loadBlogs();
+    }
+
+    window.addEventListener('load',() => {
+        init_stuff();
     });
-});
-
-$('quickRefresh').addEventListener('click', async () => {
-    toast('Refreshing blogs...', 'info');
-    await loadBlogs();
-    toast('Blog list reloaded', 'success');
-});
-
-$('quickClear').addEventListener('click', () => {
-    if (!confirm('Clear locally saved blogs? (Server data is untouched)')) return;
-    blogStore.setData([]);
-    loadBlogs();
-});
-
-/* ============================================================
-   Boot
-   ============================================================ */
-loadBlogs();
 </script>
 </body>
 </html>

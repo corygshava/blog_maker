@@ -168,13 +168,13 @@
 				return null;
 			}
 
-			public function get_all(){
+			public function get_all($get_instance = false): null|Model|array {
 				$fetched = $this->load_all();
 				$this->data = $fetched;
 
-				return $fetched;
+				return $get_instance ? $this : $fetched;
 			}
-			public function get() {
+			public function get(): array|null {
 				return $this->data;
 			}
 			public function first(){
