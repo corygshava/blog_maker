@@ -177,6 +177,10 @@
 			public function get(): array|null {
 				return $this->data;
 			}
+			public function setdata(array $value=[]){
+				$this->data = $value;
+				return $this;
+			}
 			public function first(){
 				$dta = $this->data;
 				if($dta == null){return null;};
@@ -341,6 +345,7 @@
 
 					if(isset($r[$field])){
 						$vl = $r[$field];
+						$operator = strtolower($operator);
 
 						if($operator == '='){
 							$g = $vl == strtolower("$value");
@@ -350,7 +355,7 @@
 							$hay = strtolower("$vl");
 							$g = str_contains($hay, strtolower("$value"));
 							// $this->_log("");
-							// $this->_log($g ? 'its good' : 'its not');
+							$this->_log($g ? 'its good' : 'its not');
 						}
 					}
 
@@ -371,6 +376,7 @@
 				$this->_log([
 					'actual_after_where' => $this->data,
 				]);
+
 				return $this;
 			}
 
@@ -461,6 +467,11 @@
 				$this->put_all($out);
 				$this->data = $out;
 
+				return $this;
+			}
+
+			public function set_use_as_is(bool $con = true){
+				$this->use_as_is = $con;
 				return $this;
 			}
 

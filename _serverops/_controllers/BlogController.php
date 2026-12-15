@@ -1,127 +1,152 @@
 <?php
-    require_once __DIR__.'/_controller.php';
-    require_once __DIR__.'/../_classes/blog.php';
+	require_once __DIR__.'/_controller.php';
+	require_once __DIR__.'/../_classes/blog.php';
 
-    class BlogController extends Controller{
-        public function get_all(Input $input){
-            $res = $this->dftres;
-            $alldata = $input->all;
-            $msg = "didnt even get to start";
-            $out = null;
+	class BlogController extends Controller{
+		public function get_all(Input $input){
+			$res = $this->dftres;
+			$alldata = $input->all;
+			$msg = "didnt even get to start";
+			$out = null;
 
-            // utils
-                $update_runlog = function($wot) use (&$res){
-                    $res['runlog'][] = $wot;
-                };
-                $update_msg = function($wot,$logit = true) use (&$msg,&$update_runlog){
-                    $msg = $wot;
-                    if($logit){
-                        $update_runlog($wot);
-                    }
-                };
-                $_msg = function($w,$l = true) use (&$update_msg){
-                    $update_msg($w,$l);
-                };
-                $_rlg = function($w) use (&$update_runlog){
-                    $update_runlog($w);
-                };
+			// utils
+				$update_runlog = function($wot) use (&$res){
+					$res['runlog'][] = $wot;
+				};
+				$update_msg = function($wot,$logit = true) use (&$msg,&$update_runlog){
+					$msg = $wot;
+					if($logit){
+						$update_runlog($wot);
+					}
+				};
+				$_msg = function($w,$l = true) use (&$update_msg){
+					$update_msg($w,$l);
+				};
+				$_rlg = function($w) use (&$update_runlog){
+					$update_runlog($w);
+				};
 
-            // ops begin
-            // if($this->ili()){
-            if(true){
-                $res['success'] = true;
-                $update_msg('starting the procedure');
-                $reslt = false;
+			// ops begin
+			// if($this->ili()){
+			if(true){
+				$res['success'] = true;
+				$update_msg('starting the procedure');
+				$reslt = false;
 
-                $blogs = new Blog();
-                $out = $blogs->paginate(20);
-                $_msg("gotten all blogs");
 
-                $res['result'] = $reslt;
-                $res['sendme'] = $out;
-                $res['message'] = $msg;
-            }
+				$blogs = new Blog();
+				$search = $alldata['search'];
 
-            if(!self::$showlogs){
-                if(array_key_exists('runlog',$res)){
-                    unset($res['runlog']);
-                }
-            }
+				if($search != null){
+					$bl_1 = (clone $blogs);
+					$bl_2 = (clone $blogs);
+					$arr = $bl_1->get_all(true)->where('title','like',$search)->get();
+					$arr2 = $bl_2->get_all(true)->where('body','like',$search)->get();
+					$allnew = [...$arr, ...$arr2];
+					$blogs2 = (clone $blogs);
+					$out = $blogs2->setdata($allnew)->set_use_as_is(true)->paginate(20);
+					$_rlg([
+						'titles found' => $arr,
+						'blog body found' => $arr2,
+						'parsed_stuff' => $allnew,
+						// 'blogs2' => $blogs2,
+						// 'con1' => $bl_1,
+						// 'con2' => $bl_2,
+					]);
+				} else {
+					$out = $blogs->paginate(20);
+				}
+				$_msg("gotten all blogs");
 
-            return self::tojson($res);
-        }
+				$res['result'] = $reslt;
+				$res['sendme'] = $out;
+				$res['message'] = $msg;
+			}
 
-        public function get_all_stats(Input $input){
-            $res = $this->dftres;
-            $alldata = $input->all;
-            $msg = "didnt even get to start";
-            $out = null;
+			if(!self::$showlogs){
+				if(array_key_exists('runlog',$res)){
+					unset($res['runlog']);
+				}
+			}
 
-            $rr = [
-                "icon" => "fa fa-chevron-up",
-                "valtype" => "number"
-            ];
+			return self::tojson($res);
+		}
 
-            // utils
-                $update_runlog = function($wot) use (&$res){
-                    $res['runlog'][] = $wot;
-                };
-                $update_msg = function($wot,$logit = true) use (&$msg,&$update_runlog){
-                    $msg = $wot;
-                    if($logit){
-                        $update_runlog($wot);
-                    }
-                };
-                $_msg = function($w,$l = true) use (&$update_msg){
-                    $update_msg($w,$l);
-                };
-                $_rlg = function($w) use (&$update_runlog){
-                    $update_runlog($w);
-                };
-                $stat = function($obj) use ($rr){
-                    return [
-                        ...$rr,
-                        ...$obj
-                    ];
-                };
+		public function get_all_stats(Input $input){
+			$res = $this->dftres;
+			$alldata = $input->all;
+			$msg = "didnt even get to start";
+			$out = null;
 
-            // ops begin
-            // if($this->ili()){
-            if(true){
-                $res['success'] = true;
-                $update_msg('starting the procedure');
-                $reslt = true;
-                $out = [];
+			$rr = [
+				"icon" => "fa fa-chevron-up",
+				"valtype" => "number",
+				"value" => "test stat",
+				"label" => "test stat",
+				"pluralize" => false,
+			];
 
-                $blogs = new Blog();
-                $outcount = $blogs->get_all(true)->count();
-                $st = $stat([
-                    "value" => $outcount,
-                    "label" => "all blogs"
-                ]);
-                $out[] = $st;
+			// utils
+				$update_runlog = function($wot) use (&$res){
+					$res['runlog'][] = $wot;
+				};
+				$update_msg = function($wot,$logit = true) use (&$msg,&$update_runlog){
+					$msg = $wot;
+					if($logit){
+						$update_runlog($wot);
+					}
+				};
+				$_msg = function($w,$l = true) use (&$update_msg){
+					$update_msg($w,$l);
+				};
+				$_rlg = function($w) use (&$update_runlog){
+					$update_runlog($w);
+				};
+				$stat = function($obj) use ($rr){
+					return [
+						...$rr,
+						...$obj
+					];
+				};
 
-                $outcount = (clone $blogs)->where('xtracode','<>',"")->count();
-                $st = $stat([
-                    "value" => $outcount,
-                    "label" => "with scripts"
-                ]);
-                $out[] = $st;
+			// ops begin
+			// if($this->ili()){
+			if(true){
+				$res['success'] = true;
+				$update_msg('starting the procedure');
+				$reslt = true;
+				$out = [];
 
-                $_msg("gotten all blogs");
+				$blogs = new Blog();
+				$outcount = $blogs->get_all(true)->count();
+				$st = $stat([
+					"value" => $outcount,
+					"label" => "blog",
+					"pluralize" => true,
+				]);
+				$out[] = $st;
 
-                $res['result'] = $reslt;
-                $res['sendme'] = $out;
-                $res['message'] = $msg;
-            }
+				$outcount = (clone $blogs)->where('xtracode','<>',"")->count();
+				$st = $stat([
+					"value" => $outcount,
+					"label" => "with scripts"
+				]);
+				$out[] = $st;
 
-            if(!self::$showlogs){
-                if(array_key_exists('runlog',$res)){
-                    unset($res['runlog']);
-                }
-            }
+				$_msg("gotten all blogs");
 
-            return self::tojson($res);
-        }
-    }
+				$res['result'] = $reslt;
+				$res['sendme'] = $out;
+				$res['message'] = $msg;
+			}
+
+			if(!self::$showlogs){
+				if(array_key_exists('runlog',$res)){
+					unset($res['runlog']);
+				}
+			}
+
+			return self::tojson($res);
+		}
+	}
 ?>

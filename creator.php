@@ -48,15 +48,21 @@
 			flex: 0 1 300px;
 			/* border: 1px solid red; */
 		}
-		main{
+		main {
 			flex: 1 1 700px;
 			/* border: 1px solid gold; */
-			padding: 24px;
+			padding: 24px 16px;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-start;
+			gap: 8px;
+			height: 96vh;
+			overflow: auto;
 		}
 
 		.adv-toggle{
-			width: 100%;
 			border-radius: 8px;
+			width: 100%;
 		}
 		.adv-toggle:not(.collapsed) [data-subrole="myicon"]{
 			rotate: 180deg;
@@ -66,6 +72,28 @@
 			color: var(--seccolor);
 			font-weight: 900;
 		}
+
+		/* stats area */
+			.stat-card{
+				display: flex;
+			}
+			.stat-card .stat-icon {display: none}
+			.stat-card .stat-info {
+				display: flex;
+				justify-content: space-between;
+				width: 100%;
+				gap: 8px;
+				margin-bottom: 3px;
+				padding: 8px 12px;
+				border-bottom: 1px solid var(--clr-border);
+			}
+			.stat-card:last-child .stat-info {
+				border: none;
+			}
+			.stat-card .stat-info .stat-value{
+				/*font-size: 2rem;*/
+				color: var(--themecolor);
+			}
 
 		/* clanker code */
 			.blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; }
@@ -109,9 +137,6 @@
 				background: rgba(248,245,250,1); color: var(--text-muted);
 				transition: all 0.2s; font-size: 13px; margin-left: 6px;
 			}
-			.blog-card-actions button:hover { transform: translateY(-2px); }
-			.blog-card-actions .btn-edit:hover { background: #E0E7FF; color: #4F46E5; }
-			.blog-card-actions .btn-del:hover { background: #FEE2E2; color: #991B1B; }
 
 			.badge-code { background: #FEF3C7; color: #92400E; font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 8px; }
 	</style>
@@ -147,6 +172,7 @@
 
 				<!-- <div class="dyna_ui" data-role="dynamic_ui"></div> -->
 				<div data-role="filters_container"></div>
+				<div data-role="overview_container"></div>
 				<!-- <div data-role="blogs_stats"></div> -->
 				<div class="blogs_holder blog-grid" data-role="blogs_lister"></div>
 				<div class="blogs_reader" data-role="blog_page"></div>
@@ -244,8 +270,8 @@
 
 			const my_afterfx = (d) => {
 				el.reset();
-				$("#addEditBlogModal").modal('hide');
 				refreshData_2();
+				$("#addEditBlogModal").modal('hide');
 			}
 
 			send_it();
@@ -263,7 +289,7 @@
 
 				// uis
 				ui_display: '[data-role="blogs_lister"]',
-				// ui_overview: '#notes_container [data-role="notes_overview"]',
+				ui_overview: '[data-role="overview_container"]',
 				// ui_sortHead: '#notes_container [data-role="sorter_container"]',
 				ui_filterContainer: '[data-role="filters_container"]',
 				ui_stats: '[data-role="blogs_stats"]',
@@ -301,20 +327,25 @@
 				],
 
 				itemRenderer: (data) => {return render_blog(data);},
+				statsRowRenderer: (item, id) => {return render_stat(item, id);}
 			};
 
-			// let t = classes.get('DataDis');
-			ui_load_instance = new DataDis(d_config);
+			let t = classes.get('DataDis');
+			ui_load_instance = new t(d_config);
 
 			// get_blogs();
 		}
 
 		function render_blog(data) {
 			// return mekStandin('working on it');
+			let codebadge = data.xtracode == null || data.xtracode == '' ?
+				`` : 
+				`<span class="badge-code mt-1 d-inline-block"><i class="fas fa-code mr-1"></i>custom JS</span>`
+			;
 			let outht = `
-				<div class="blog-card" data-recid="5CsB1BHbyNP3">
+				<div class="blog-card" data-recid="${data.id}" onclick="blog_click(this,event)">
 					<div class="blog-card-img-wrap w3-hide">
-						<div class="blog-card-img-placeholder"><i class="fas fa-feather-alt"></i></div>
+						<div class="blog-card-img-placeholder"><i class="${data.icon}"></i></div>
 					</div>
 					<div class="blog-card-body">
 						<div class="blog-card-title">${data.title}</div>
@@ -322,11 +353,11 @@
 						<div class="blog-card-meta">
 							<div>
 								<div class="blog-card-date"><i class="far fa-calendar mr-1"></i>${formatDate1(data.created_at)}</div>
-								<span class="badge-code mt-1 d-inline-block w3-hide"><i class="fas fa-code mr-1"></i>custom JS</span>
+								${codebadge}
 							</div>
-							<div class="blog-card-actions">
-								<button class="mybtn outline" title="Edit" data-edit="5CsB1BHbyNP3"><i class="fas fa-pen"></i></button>
-								<button class="mybtn w3-red" title="Delete" data-del="5CsB1BHbyNP3"><i class="fas fa-trash-alt"></i></button>
+							<div class="card-actions">
+								<button class="mybtn sm outline" title="Edit" data-edit="5CsB1BHbyNP3"><i class="fas fa-pen"></i></button>
+								<button class="mybtn sm w3-red" title="Delete" data-del="5CsB1BHbyNP3"><i class="fas fa-trash-alt"></i></button>
 							</div>
 						</div>
 					</div>
@@ -334,6 +365,39 @@
 			`;
 
 			return outht;
+		}
+		function render_stat(item, n) {
+			let cap = item.label;
+
+			if(item.pluralize){
+				cap = plural(item.label, item.value);
+			}
+
+			let outht = `
+				<div class="stat-card slide-up" style="${mekstagger(200,n)}">
+					<div class="stat-icon stat">
+						<i class="${item.icon}"></i>
+					</div>
+					<div class="stat-info">
+						<b>${cap}</b>
+						<b class="stat-value">${item.value}</b>
+					</div>
+				</div>
+			`;
+			return outht;
+		}
+		function blog_click(el, e) {
+			console.log(e,el);
+
+			if(e.target.closest('.card-actions')){
+				// alert_danger('action clicked');
+				return;
+			}
+
+			let id = el.dataset.recid;
+			let rec = ui_load_instance.getrec(id);
+
+			console.log("record",rec);
 		}
 
 		callOnLoad.push({act: setup_uimode});
