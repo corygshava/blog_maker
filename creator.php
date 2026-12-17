@@ -17,7 +17,7 @@
 	<link rel="stylesheet" href="./cbl/_assets/css/mediaoptima.css">
 	<link rel="stylesheet" href="_local/css/mystyles.css">
 
-	<link rel="stylesheet" type="text/css" href="_local/css/inter_slop.css">
+	<link rel="stylesheet" type="text/css" href="_local/css/my_styles.css">
 
 	<script src="./cbl/_assets/_vendor/misc/jquery-3.6.0.min.js"></script>
 	<script src="./cbl/_assets/_vendor/misc/popper.min.js"></script>
@@ -96,7 +96,7 @@
 			}
 
 		/* clanker code */
-			.blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; }
+			.blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; padding: 12px}
 
 			.blog-card {
 				background: var(--clr-panelbg2);
@@ -139,6 +139,33 @@
 			}
 
 			.badge-code { background: #FEF3C7; color: #92400E; font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 8px; }
+
+		/* blogs screen area */
+			.blogs_screen{
+				position: relative;
+				overflow: auto;
+				--h: 92vh;
+			}
+			.blogs_screen .blogs_reader{
+				opacity: 0;
+				pointer-events: none;
+				position: absolute;
+				width: 100%;
+				height: var(--h);
+				background: var(--clr-bg);
+				top: 0;
+				padding: 12px;
+			}
+			.blogs_screen .blogs_reader.show{
+				opacity: 1;
+				pointer-events: all;
+				display: flex;
+				flex-direction: column;
+			}
+			.blogs_screen:has(.blogs_reader.show) .blogs_holder{
+				height: calc(var(--h) - 20vh);
+				overflow: hidden;
+			}
 	</style>
 </head>
 
@@ -164,7 +191,7 @@
 			</aside>
 			<main>
 				<div class="flowline spread centerline">
-					<span class="h2">Blogs</span>
+					<span class="h2" style="opacity: 0;">Blogs</span>
 					<div style="min-width: 150px">
 						<button class="mybtn primary" data-toggle="modal" data-target="#addEditBlogModal"><i class="fa fa-plus"></i> add new</button>
 					</div>
@@ -172,10 +199,17 @@
 
 				<!-- <div class="dyna_ui" data-role="dynamic_ui"></div> -->
 				<div data-role="filters_container"></div>
-				<div data-role="overview_container"></div>
 				<!-- <div data-role="blogs_stats"></div> -->
-				<div class="blogs_holder blog-grid" data-role="blogs_lister"></div>
-				<div class="blogs_reader" data-role="blog_page"></div>
+				<div class="blogs_screen">
+					<div data-role="overview_container"></div>
+					<div class="blogs_holder blog-grid" data-role="blogs_lister"></div>
+					<div class="blogs_reader slide-r" data-role="blog_page">
+						<span class="h3">Blog Title</span>
+						<div>
+							<p>this is the content of the blog</p>
+						</div>
+					</div>
+				</div>
 			</main>
 		</div>
 	</div>
@@ -239,6 +273,7 @@
 	</div>
 
 	<script>
+		let blog_page_ui = undefined;
 		let ui_load_instance = undefined;
 		let timeranges = [
 			"today",
@@ -252,6 +287,9 @@
 			"last_year",
 			"lifetime"
 		];
+		let routeAtlas = {
+			"delete_blog" : "./cnt/Blog/delete",
+		};
 
 		window['add_edit_blog_post'] = (el) => {
 			console.log(el);
@@ -269,6 +307,7 @@
 			}
 
 			const my_afterfx = (d) => {
+				hide_blog_ui(true);
 				el.reset();
 				refreshData_2();
 				$("#addEditBlogModal").modal('hide');
@@ -280,6 +319,8 @@
 		window['start_stuff'] = () => {
 			let path = './cnt/blog/get_all';
 			let fdata = {};
+
+			blog_page_ui = document.querySelector('[data-role="blog_page"]');
 
 			let d_config = {
 				name: 'All blogs',
@@ -326,7 +367,7 @@
 				filters: [
 				],
 
-				itemRenderer: (data) => {return render_blog(data);},
+				itemRenderer: (data, id) => {return render_blog(data, id);},
 				statsRowRenderer: (item, id) => {return render_stat(item, id);}
 			};
 
@@ -336,14 +377,14 @@
 			// get_blogs();
 		}
 
-		function render_blog(data) {
+		function render_blog(data, n) {
 			// return mekStandin('working on it');
 			let codebadge = data.xtracode == null || data.xtracode == '' ?
 				`` : 
 				`<span class="badge-code mt-1 d-inline-block"><i class="fas fa-code mr-1"></i>custom JS</span>`
 			;
 			let outht = `
-				<div class="blog-card" data-recid="${data.id}" onclick="blog_click(this,event)">
+				<div class="blog-card slide-up" data-recid="${data.id}" onclick="blog_click(this,event)" style="${mekstagger(200,n)}">
 					<div class="blog-card-img-wrap w3-hide">
 						<div class="blog-card-img-placeholder"><i class="${data.icon}"></i></div>
 					</div>
@@ -351,13 +392,13 @@
 						<div class="blog-card-title">${data.title}</div>
 						<div class="blog-card-text">${data.body}</div>
 						<div class="blog-card-meta">
-							<div>
-								<div class="blog-card-date"><i class="far fa-calendar mr-1"></i>${formatDate1(data.created_at)}</div>
+							<div class="flowline spread gap-sm">
+								<div class="text-muted"><i class="far fa-calendar mr-1"></i>${formatDate1(data.created_at)}</div>
 								${codebadge}
 							</div>
 							<div class="card-actions">
-								<button class="mybtn sm outline" title="Edit" data-edit="5CsB1BHbyNP3"><i class="fas fa-pen"></i></button>
-								<button class="mybtn sm w3-red" title="Delete" data-del="5CsB1BHbyNP3"><i class="fas fa-trash-alt"></i></button>
+								<button class="mybtn sm outline" title="Edit" data-recid="${data.id}" data-runme="edit_rec"><i class="fas fa-pen"></i></button>
+								<button class="mybtn sm w3-red" title="Delete" data-recid="${data.id}" data-runme="delete_rec"><i class="fas fa-trash-alt"></i></button>
 							</div>
 						</div>
 					</div>
@@ -398,6 +439,73 @@
 			let rec = ui_load_instance.getrec(id);
 
 			console.log("record",rec);
+
+			blog_ui = (r) => {
+				let props = {
+					_props: `onclick="hide_blog_ui(true)"`,
+					// icon: "fa-times",
+					caption: "close",
+					_class: "sm primary",
+				};
+
+				return `
+					<div class="w3-display-topright flowline right spacy-sm">
+						${mekButton(props)}
+					</div>
+					<span class="h3">${r.title}</span>
+					<div>
+						<p>${r.body}</p>
+					</div>
+				`;
+			}
+
+			if(blog_page_ui != undefined){
+				blog_page_ui.innerHTML = blog_ui(rec);
+				blog_page_ui.classList.add('show');
+				refreshUI(200);
+			} else {
+				alert_danger('no blog page ui found');
+			}
+		}
+
+		function hide_blog_ui(con = true) {
+			let cls = con ? 'remove' : 'add';
+			blog_page_ui.classList[cls]('show');
+		}
+
+		function delete_rec(el) {
+			let id = el.dataset.recid;
+			let rec = ui_load_instance.getrec(id);
+
+			// console.log('running deletion on record', rec);
+
+			const confirm_it = () => {
+				let con = `this action will delete this entry forever ${mekBold('(a very long time)')}<br><br>Are you sure?`;
+				confirmAction('delete entry',mekTag('p',con),() => {
+					delete_it();
+				});
+			};
+
+			const delete_it = () => {
+				let pld = {
+					recid: rec.id,
+				};
+
+				window[fetch_bypass](routeAtlas['delete_blog'],pld,'POST').then(d => {
+					responseHandler(d,afterward,d);
+				});
+			}
+
+			const afterward = () => {
+				hide_blog_ui(true);
+				refreshData_2();
+			}
+
+			if(rec == null){
+				alert_danger('invalid record');
+			} else {
+				confirm_it();
+			}
 		}
 
 		callOnLoad.push({act: setup_uimode});

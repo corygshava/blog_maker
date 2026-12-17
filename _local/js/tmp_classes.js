@@ -740,7 +740,7 @@ if(!classes.has('DataDis')){
 		// LaravelDataTable.applyFilter(w,wot);
 		item.applyFilter(w,wot);
 	}
-	function refreshData_2(serial){
+	function refreshData_2(serial='*'){
 		if(serial != '*'){
 			let item = getInstance(serial);
 			if(item == undefined){return;}

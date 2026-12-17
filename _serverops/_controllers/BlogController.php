@@ -44,7 +44,7 @@
 					$arr2 = $bl_2->get_all(true)->where('body','like',$search)->get();
 					$allnew = [...$arr, ...$arr2];
 					$blogs2 = (clone $blogs);
-					$out = $blogs2->setdata($allnew)->set_use_as_is(true)->paginate(20);
+					$out = $blogs2->setdata($allnew)->latest()->set_use_as_is(true)->paginate(20);
 					$_rlg([
 						'titles found' => $arr,
 						'blog body found' => $arr2,
@@ -54,7 +54,7 @@
 						// 'con2' => $bl_2,
 					]);
 				} else {
-					$out = $blogs->paginate(20);
+					$out = $blogs->latest()->paginate(20);
 				}
 				$_msg("gotten all blogs");
 
