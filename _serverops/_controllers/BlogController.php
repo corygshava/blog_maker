@@ -148,5 +148,62 @@
 
 			return self::tojson($res);
 		}
+
+		public function delete(Input $input){
+			$res = $this->dftres;
+			$alldata = $input->all;
+			$msg = "didnt even get to start";
+			$out = null;
+
+			// utils
+				$update_runlog = function($wot) use (&$res){
+					$res['runlog'][] = $wot;
+				};
+				$update_msg = function($wot,$logit = true) use (&$msg,&$update_runlog){
+					$msg = $wot;
+					if($logit){
+						$update_runlog($wot);
+					}
+				};
+				$_msg = function($w,$l = true) use (&$update_msg){
+					$update_msg($w,$l);
+				};
+				$_rlg = function($w) use (&$update_runlog){
+					$update_runlog($w);
+				};
+
+			$good = isset($alldata['recid']);
+
+			// ops begin
+			if($this->ili() && $good){
+				$rid = $alldata['recid'];
+				$res['success'] = true;
+				$_msg('checking input');
+				$_rlg(["input" => $alldata]);
+				$reslt = false;
+
+				$recs = new Blog();
+				$rec = $recs->get_all(true)->where('id','=',$rid)->delete();
+
+				// $cmdt = self::commondata();
+				$out = true;
+				$reslt = true;
+
+				// $mdta = random_int(0,14);
+				// $reslt = $mdta >= 7;
+
+				$res['result'] = $reslt;
+				$res['sendme'] = $out;
+				$res['message'] = $msg;
+			}
+
+			if(!self::$showlogs){
+				if(array_key_exists('runlog',$res)){
+					unset($res['runlog']);
+				}
+			}
+
+			return self::tojson($res);
+		}
 	}
 ?>

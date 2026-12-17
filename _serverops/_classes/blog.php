@@ -6,8 +6,9 @@
             'title',
             'body',
             'xtracode',
+            'doctype',
             'created_at',
-            'updated_at'
+            'updated_at',
         ];
 
         public function __construct(){

@@ -30,6 +30,7 @@
 			'title' => $input['blog_title'],
 			'body' => $input['blog_body'],
 			'xtracode' => $input['blog_code'],
+			'doctype' => $input['doctype'],
 		];
 
 		if($recid !== ""){

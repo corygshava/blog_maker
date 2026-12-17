@@ -304,6 +304,8 @@ if(!classes.has('DataDis')){
 					} else {
 						this.renderData(d.sendme);
 					}
+
+					refreshUI(300);
 				})
 				.catch(err => {
 					datacon.innerHTML = mekError(`Error loading ${plural(config.entity_name,1)}`,err.message);
